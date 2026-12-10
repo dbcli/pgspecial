@@ -234,6 +234,23 @@ def test_slash_d_test_generated_default(executor):
 
 
 @dbtest
+@pytest.mark.parametrize("kind,min_version", [("stored", 120000), ("virtual", 180000)])
+def test_slash_d_generated_column(connection, executor, kind, min_version):
+    if SERVER_VERSION < min_version:
+        pytest.skip(f"{kind} generated columns require PostgreSQL {min_version // 10000}+")
+    with connection.transaction():
+        connection.execute(
+            f"CREATE TEMP TABLE generated_{kind} "
+            f"(n int DEFAULT 1, doubled int GENERATED ALWAYS AS (n * 2) {kind}) ON COMMIT DROP"
+        )
+        rows = executor(r"\d generated_" + kind)[1]
+    assert rows == [
+        ["n", "integer", " default 1"],
+        ["doubled", "integer", f" generated always as (n * 2) {kind}"],
+    ]
+
+
+@dbtest
 def test_slash_d_table_verbose_1(executor):
     headers = ["Column", "Type", "Modifiers", "Storage", "Stats target", "Description"]
 
