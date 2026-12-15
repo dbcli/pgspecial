@@ -64,7 +64,7 @@ def test_subst_favorite_query_args_bad_arg_positional():
         ),
         (
             "select * from foo where bar IN ($@)",
-            tuple(),
+            (),
         ),
         (
             "select * from foo where (id = $1 or id = $2) AND bar IN ($@)",

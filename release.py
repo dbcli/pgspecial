@@ -2,7 +2,6 @@
 """A script to publish a release of pgspecial to PyPI."""
 
 from optparse import OptionParser
-import io
 import re
 import subprocess
 import sys
@@ -19,8 +18,6 @@ def skip_step():
     Asks for user's response whether to run a step. Default is yes.
     :return: boolean
     """
-    global CONFIRM_STEPS
-
     if CONFIRM_STEPS:
         return not click.confirm("--- Run this step?", default=True)
     return False
@@ -32,8 +29,6 @@ def run_step(*args):
     If yes (default), runs it.
     :param args: list of strings (command and args)
     """
-    global DRY_RUN
-
     cmd = args
     print(" ".join(cmd))
     if skip_step():
@@ -47,7 +42,7 @@ def run_step(*args):
 def version(version_file):
     _version_re = re.compile(r'__version__\s+=\s+(?P<quote>[\'"])(?P<version>.*)(?P=quote)')
 
-    with io.open(version_file, encoding="utf-8") as f:
+    with open(version_file, encoding="utf-8") as f:
         ver = _version_re.search(f.read()).group("version")
 
     return ver
@@ -57,7 +52,7 @@ def commit_for_release(version_file, ver):
     run_step("git", "reset")
     run_step("git", "add", version_file)
     run_step("git", "add", "changelog.rst")
-    run_step("git", "commit", "--message", "Releasing version {}".format(ver))
+    run_step("git", "commit", "--message", f"Releasing version {ver}")
 
 
 def create_git_tag(tag_name):
@@ -82,7 +77,7 @@ def push_tags_to_github():
 
 def checklist(questions):
     for question in questions:
-        if not click.confirm("--- {}".format(question), default=False):
+        if not click.confirm(f"--- {question}", default=False):
             sys.exit(1)
 
 
@@ -125,7 +120,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
     commit_for_release("pgspecial/__init__.py", ver)
-    create_git_tag("v{}".format(ver))
+    create_git_tag(f"v{ver}")
     create_distribution_files()
     push_to_github()
     push_tags_to_github()

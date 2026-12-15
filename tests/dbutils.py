@@ -1,14 +1,13 @@
 from contextlib import contextmanager
-
-import pytest
-import psycopg
 from os import getenv
 
+import psycopg
+import pytest
 
 # TODO: should this be somehow be divined from environment?
 POSTGRES_USER = getenv("PGUSER", "postgres")
 POSTGRES_HOST = getenv("PGHOST", "localhost")
-POSTGRES_PORT = getenv("PGPORT", 5432)
+POSTGRES_PORT = int(getenv("PGPORT", "5432"))
 POSTGRES_PASSWORD = getenv("PGPASSWORD", "postgres")
 
 TEST_DB_NAME = "_test_db"
@@ -31,22 +30,22 @@ try:
     conn = db_connection(dbname=None)
     CAN_CONNECT_TO_DB = True
     SERVER_VERSION = conn.info.server_version
-except Exception:
+except psycopg.Error:
     CAN_CONNECT_TO_DB = False
     SERVER_VERSION = 0
 
 
 dbtest = pytest.mark.skipif(
     not CAN_CONNECT_TO_DB,
-    reason="Need a postgres instance at localhost accessible by user '%s'" % POSTGRES_USER,
+    reason=f"Need a postgres instance at localhost accessible by user '{POSTGRES_USER}'",
 )
 
 
 def create_db(dbname=TEST_DB_NAME):
     with db_connection(dbname=None).cursor() as cur:
         try:
-            cur.execute("""CREATE DATABASE %s encoding UTF8 LC_COLLATE 'en_US.UTF-8' LC_CTYPE 'en_US.UTF-8' template template0""" % dbname)
-        except Exception:
+            cur.execute(f"""CREATE DATABASE {dbname} encoding UTF8 LC_COLLATE 'en_US.UTF-8' LC_CTYPE 'en_US.UTF-8' template template0""")
+        except psycopg.errors.DuplicateDatabase:
             pass
 
 
@@ -174,7 +173,7 @@ def foreign_db_environ():
 try:
     with foreign_db_environ():
         CAN_CREATE_FDW_EXTENSION = True
-except Exception:
+except psycopg.Error:
     CAN_CREATE_FDW_EXTENSION = False
 
 fdw_test = pytest.mark.skipif(not CAN_CREATE_FDW_EXTENSION, reason="Unable to create a postgres_fdw extension.")

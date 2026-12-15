@@ -1,11 +1,12 @@
 """Tests for named queries."""
 
-import pytest
 import tempfile
 
-from pgspecial.namedqueries import NamedQueries
-from pgspecial.main import PGSpecial
 from configobj import ConfigObj
+import pytest
+
+from pgspecial.main import PGSpecial
+from pgspecial.namedqueries import NamedQueries
 
 
 @pytest.fixture(scope="module")
