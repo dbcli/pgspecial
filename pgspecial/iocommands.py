@@ -1,18 +1,24 @@
-from __future__ import unicode_literals
-import re
-import sys
+from contextlib import ExitStack
 import logging
-import click
-import io
-import shlex
-import sqlparse
-import psycopg
 from os.path import expanduser
-from .namedqueries import NamedQueries
+import re
+import shlex
+import sys
+
+import click
+import psycopg
+import sqlparse
+
 from . import export
 from .main import show_extra_help_command, special_command
+from .namedqueries import NamedQueries
 
 NAMED_QUERY_PLACEHOLDERS = frozenset({"$1", "$*", "$@"})
+
+
+class PgspecialException(Exception):
+    pass
+
 
 DEFAULT_WATCH_SECONDS = 2
 
@@ -43,7 +49,7 @@ def editor_command(command):
 @export
 def get_filename(sql):
     if sql.strip().startswith("\\e"):
-        command, _, filename = sql.partition(" ")
+        _command, _, filename = sql.partition(" ")
         return filename.strip() or None
 
 
@@ -93,7 +99,7 @@ def open_external_editor(filename=None, sql=None, editor=None):
     # Populate the editor buffer with the partial sql (if available) and a
     # placeholder comment.
     query = click.edit(
-        "{sql}\n\n{marker}".format(sql=sql, marker=MARKER),
+        f"{sql}\n\n{MARKER}",
         filename=filename,
         extension=".sql",
         editor=editor,
@@ -102,8 +108,8 @@ def open_external_editor(filename=None, sql=None, editor=None):
     if filename:
         try:
             query = read_from_file(filename)
-        except IOError:
-            message = "Error reading file: %s." % filename
+        except OSError:
+            message = f"Error reading file: {filename}."
 
     if query is not None:
         query = query.split(MARKER, 1)[0].rstrip("\n")
@@ -116,7 +122,7 @@ def open_external_editor(filename=None, sql=None, editor=None):
 
 
 def read_from_file(path):
-    with io.open(expanduser(path), encoding="utf-8") as f:
+    with open(expanduser(path), encoding="utf-8") as f:
         contents = f.read()
     return contents
 
@@ -125,7 +131,7 @@ def _index_of_file_name(tokenlist):
     for idx, token in reversed(list(enumerate(tokenlist[:-2]))):
         if token.is_keyword and token.value.upper() in ("TO", "FROM"):
             return idx + 2
-    raise Exception("Missing keyword in \\copy command. Either TO or FROM is required.")
+    raise PgspecialException("Missing keyword in \\copy command. Either TO or FROM is required.")
 
 
 @special_command(
@@ -149,26 +155,27 @@ def copy(cur, pattern, verbose):
     replacement_file_name = "STDIN" if direction == "FROM" else "STDOUT"
     query = f"{before_file_name} {replacement_file_name} {after_file_name}"
     open_mode = "r" if direction == "FROM" else "wb"
-    if file_name.startswith("'") and file_name.endswith("'"):
-        file = io.open(expanduser(file_name.strip("'")), mode=open_mode)
-    elif "stdin" in file_name.lower():
-        file = sys.stdin.buffer
-    elif "stdout" in file_name.lower():
-        file = sys.stdout.buffer
-    else:
-        raise Exception("Enclose filename in single quotes")
+    with ExitStack() as stack:
+        if file_name.startswith("'") and file_name.endswith("'"):
+            file = stack.enter_context(open(expanduser(file_name.strip("'")), mode=open_mode))
+        elif "stdin" in file_name.lower():
+            file = sys.stdin.buffer
+        elif "stdout" in file_name.lower():
+            file = sys.stdout.buffer
+        else:
+            raise PgspecialException("Enclose filename in single quotes")
 
-    if direction == "FROM":
-        with cur.copy("copy " + query) as pgcopy:
-            while True:
-                data = file.read(8192)
-                if not data:
-                    break
-                pgcopy.write(data)
-    else:
-        with cur.copy("copy " + query) as pgcopy:
-            for data in pgcopy:
-                file.write(bytes(data))
+        if direction == "FROM":
+            with cur.copy("copy " + query) as pgcopy:
+                while True:
+                    data = file.read(8192)
+                    if not data:
+                        break
+                    pgcopy.write(data)
+        else:
+            with cur.copy("copy " + query) as pgcopy:
+                for data in pgcopy:
+                    file.write(bytes(data))
 
     if cur.description:
         headers = [x.name for x in cur.description]
@@ -230,24 +237,24 @@ def execute_named_query(cur, pattern, **_):
     pattern = params.pop(0)
 
     query = NamedQueries.instance.get(pattern)
-    title = "> {}".format(query)
+    title = f"> {query}"
     if query is None:
-        message = "No named query: {}".format(pattern)
+        message = f"No named query: {pattern}"
         return [(None, None, None, message)]
 
     try:
         if any(p in query for p in NAMED_QUERY_PLACEHOLDERS):
             query, params = subst_favorite_query_args(query, params)
             if query is None:
-                raise Exception("Bad arguments\n" + params)
+                raise PgspecialException("Bad arguments\n" + params)
         cur.execute(query)
     except psycopg.errors.SyntaxError:
         if "%s" in query:
-            raise Exception('Bad arguments: please use "$1", "$2", etc. for named queries instead of "%s"')
+            raise PgspecialException('Bad arguments: please use "$1", "$2", etc. for named queries instead of "%s"')
         else:
             raise
     except (IndexError, TypeError):
-        raise Exception("Bad arguments")
+        raise PgspecialException("Bad arguments")
 
     if cur.description:
         headers = [x.name for x in cur.description]

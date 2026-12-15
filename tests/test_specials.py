@@ -1,10 +1,10 @@
 #!/usr/bin/python
-# -*- coding: utf-8 -*-
 
-import pytest
-from dbutils import dbtest, POSTGRES_USER, SERVER_VERSION, foreign_db_environ, fdw_test
 import itertools
 import locale
+
+from dbutils import POSTGRES_USER, SERVER_VERSION, dbtest, fdw_test, foreign_db_environ
+import pytest
 
 objects_listing_headers = ["Schema", "Name", "Type", "Owner", "Size", "Description"]
 
@@ -384,7 +384,7 @@ def test_slash_dn(executor):
         ]
 
     headers = ["Name", "Owner"]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -414,7 +414,7 @@ def test_slash_dp(executor):
         "Column privileges",
         "Policies",
     ]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -433,7 +433,7 @@ def test_slash_dp_pattern_table(executor):
         "Column privileges",
         "Policies",
     ]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -455,7 +455,7 @@ def test_slash_dp_pattern_schema(executor):
         "Column privileges",
         "Policies",
     ]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -474,7 +474,7 @@ def test_slash_dp_pattern_alias(executor):
         "Column privileges",
         "Policies",
     ]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -495,7 +495,7 @@ def test_slash_ddp(executor):
         "Type",
         "Access privileges",
     ]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -512,7 +512,7 @@ def test_slash_ddp_pattern(executor):
         "Type",
         "Access privileges",
     ]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -531,7 +531,7 @@ def test_slash_dt(executor):
         ("public", "tbl_with_triggers", "table", POSTGRES_USER),
     ]
     headers = objects_listing_headers[:-2]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -615,7 +615,7 @@ def test_slash_dt_verbose(executor):
         ("public", "tbl_with_triggers", "table", POSTGRES_USER, "0 bytes", None),
     ]
     headers = objects_listing_headers
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -702,7 +702,7 @@ def test_slash_di(executor):
         ("public", "tbl3_c3_excl", "index", POSTGRES_USER),
     ]
     headers = objects_listing_headers[:-2]
-    status = "SELECT %s" % len(row)
+    status = f"SELECT {len(row)}"
     expected = [title, row, headers, status]
     assert results == expected
 
@@ -746,7 +746,7 @@ def test_slash_dx_verbose(executor):
         ("language plpgsql",),
     ]
     headers = ["Object description"]
-    status = "SELECT %s" % len(row)
+    status = f"SELECT {len(row)}"
     expected = [title, row, headers, status]
     assert results == expected
 
@@ -758,7 +758,7 @@ def test_slash_dT(executor):
     title = None
     rows = [("public", "foo", None), ("public", "gender_t", None)]
     headers = ["Schema", "Name", "Description"]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -786,7 +786,7 @@ def test_slash_dD(executor):
         ("schema1", "bigint_t", "bigint", "", ""),
         ("schema1", "smallint_t", "smallint", "", ""),
     ]
-    status = "SELECT %s" % len(rows)
+    status = f"SELECT {len(rows)}"
     expected = [title, rows, headers, status]
     assert results == expected
 
@@ -828,7 +828,7 @@ def test_slash_dD_verbose(executor):
 
 @dbtest
 def test_slash_dF(executor):
-    title, rows, header, status = executor(r"\dF")
+    title, rows, header, _status = executor(r"\dF")
     assert title is None
     assert header == ["Schema", "Name", "Description"]
     assert ("pg_catalog", "spanish", "configuration for spanish language") in rows
@@ -862,7 +862,7 @@ def test_slash_dF_verbose(executor):
 @dbtest
 def test_slash_db(executor):
     """List all tablespaces."""
-    title, rows, header, status = executor(r"\db")
+    title, rows, header, _status = executor(r"\db")
     assert title is None
     assert header == ["Name", "Owner", "Location"]
     assert "pg_default" in rows[0]
@@ -1083,7 +1083,7 @@ def test_slash_h(executor):
 def test_slash_h_command(executor):
     """Check help is returned for all commands"""
     for command in itertools.chain(*help_rows):
-        results = executor(r"\h %s" % command)
+        results = executor(rf"\h {command}")
         assert results[3].startswith("Description\n")
         assert "Syntax" in results[3]
 
@@ -1099,7 +1099,7 @@ def test_slash_h_alias(executor):
 @dbtest
 def test_slash_copy_to_tsv(executor, tmpdir):
     filepath = tmpdir.join("pycons.tsv")
-    executor(r"\copy (SELECT 'Montréal', 'Portland', 'Cleveland') TO '{0}' ".format(filepath))
+    executor(rf"\copy (SELECT 'Montréal', 'Portland', 'Cleveland') TO '{filepath}' ")
     infile = filepath.open(encoding="utf-8")
     contents = infile.read()
     assert len(contents.splitlines()) == 1
@@ -1109,21 +1109,21 @@ def test_slash_copy_to_tsv(executor, tmpdir):
 @dbtest
 def test_slash_copy_throws_error_without_TO_or_FROM(executor):
     with pytest.raises(Exception) as exc_info:
-        executor("\copy (SELECT 'Montréal', 'Portland', 'Cleveland') INTO stdout ")
+        executor(r"\copy (SELECT 'Montréal', 'Portland', 'Cleveland') INTO stdout ")
     assert str(exc_info.value) == "Missing keyword in \\copy command. Either TO or FROM is required."
 
 
 @dbtest
 def test_slash_copy_to_stdout(executor, capsys):
     executor(r"\copy (SELECT 'Montréal', 'Portland', 'Cleveland') TO stdout")
-    (out, err) = capsys.readouterr()
+    (out, _err) = capsys.readouterr()
     assert out == "Montréal\tPortland\tCleveland\n"
 
 
 @dbtest
 def test_slash_copy_to_csv(executor, tmpdir):
     filepath = tmpdir.join("pycons.tsv")
-    executor(r"\copy (SELECT 'Montréal', 'Portland', 'Cleveland') TO '{0}' WITH csv".format(filepath))
+    executor(rf"\copy (SELECT 'Montréal', 'Portland', 'Cleveland') TO '{filepath}' WITH csv")
     infile = filepath.open(encoding="utf-8")
     contents = infile.read()
     assert len(contents.splitlines()) == 1
@@ -1134,8 +1134,8 @@ def test_slash_copy_to_csv(executor, tmpdir):
 @dbtest
 def test_slash_copy_from_csv(executor, connection, tmpdir):
     filepath = tmpdir.join("tbl1.csv")
-    executor(r"\copy (SELECT 22, 'elephant') TO '{0}' WITH csv".format(filepath))
-    executor(r"\copy tbl1 FROM '{0}' WITH csv".format(filepath))
+    executor(rf"\copy (SELECT 22, 'elephant') TO '{filepath}' WITH csv")
+    executor(rf"\copy tbl1 FROM '{filepath}' WITH csv")
     cur = connection.cursor()
     cur.execute("SELECT * FROM tbl1 WHERE id1 = 22")
     row = cur.fetchone()
@@ -1145,7 +1145,7 @@ def test_slash_copy_from_csv(executor, connection, tmpdir):
 @dbtest
 def test_slash_copy_case_insensitive(executor, tmpdir):
     filepath = tmpdir.join("pycons.tsv")
-    executor(r"\COPY (SELECT 'Montréal', 'Portland', 'Cleveland') TO '{0}' ".format(filepath))
+    executor(rf"\COPY (SELECT 'Montréal', 'Portland', 'Cleveland') TO '{filepath}' ")
     infile = filepath.open(encoding="utf-8")
     contents = infile.read()
     assert len(contents.splitlines()) == 1
@@ -1169,7 +1169,7 @@ def test_slash_sf(executor):
 def test_slash_sf_unknown(executor):
     try:
         executor(r"\sf non_existing")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         assert "non_existing" in str(e)
     else:
         assert False, "Expected an exception"
@@ -1194,10 +1194,12 @@ def test_slash_sf_verbose(executor):
     title = None
     rows = [
         (
-            "        CREATE OR REPLACE FUNCTION schema1.s1_func1()\n"
-            "         RETURNS integer\n"
-            "         LANGUAGE sql\n"
-            "1       AS $function$select 2$function$\n",
+            (
+                "        CREATE OR REPLACE FUNCTION schema1.s1_func1()\n"
+                "         RETURNS integer\n"
+                "         LANGUAGE sql\n"
+                "1       AS $function$select 2$function$\n"
+            ),
         ),
     ]
     headers = ["Source"]

@@ -1,7 +1,8 @@
-from bs4 import BeautifulSoup
-import sys
-import os
 import json
+import os
+import sys
+
+from bs4 import BeautifulSoup
 
 
 def get_section(doc, section):
@@ -35,7 +36,7 @@ if __name__ == "__main__":
         print(
             'echo -n "commands = " > command_help.py; python parser.py ref/ | python -mjson.tool | sed \'s/"\\: null/": None/g\' >>  command_help.py'
         )
-        print("")
+        print()
         sys.exit(0)
 
     dir = sys.argv[1]
