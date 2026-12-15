@@ -1,9 +1,8 @@
 #!/usr/bin/env python
 """A script to publish a release of pgspecial to PyPI."""
 
-from __future__ import print_function
-import io
 from optparse import OptionParser
+import io
 import re
 import subprocess
 import sys
