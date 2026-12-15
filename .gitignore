@@ -108,4 +108,5 @@ crashlytics-build.properties
 # Used by direnv plugin
 .direnv
 .envrc
+uv.lock
 # Created by .ignore support plugin (hsz.mobi)

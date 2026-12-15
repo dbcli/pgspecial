@@ -3,7 +3,7 @@ name = "pgspecial"
 dynamic = ["version"]
 description = "Meta-commands handler for Postgres Database."
 readme = "README.rst"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = { text = "BSD" }
 authors = [{ name = "Pgcli Core Team", email = "pgcli-dev@googlegroups.com" }]
 keywords = ["postgres", "database", "cli", "meta-commands"]
@@ -29,7 +29,7 @@ build-backend = "setuptools.build_meta"
 
 
 [tool.ruff]
-target-version = 'py39'
+target-version = 'py311'
 line-length = 140
 
 [tool.ruff.lint.isort]

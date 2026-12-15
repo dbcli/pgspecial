@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-class NamedQueries(object):
+class NamedQueries:
     section_name = "named queries"
 
     usage = """Named Queries are a way to save frequently used queries
@@ -61,6 +60,6 @@ Examples:
         try:
             del self.config[self.section_name][name]
         except KeyError:
-            return "%s: Not Found." % name
+            return f"{name}: Not Found."
         self.config.write()
-        return "%s: Deleted" % name
+        return f"{name}: Deleted"

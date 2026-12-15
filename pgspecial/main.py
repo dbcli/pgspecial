@@ -1,7 +1,7 @@
-from __future__ import unicode_literals
-import os
-import logging
 from collections import namedtuple
+import logging
+import os
+from typing import ClassVar
 
 from . import export
 from .help.commands import helpcommands
@@ -34,10 +34,10 @@ class CommandNotFound(Exception):
 
 
 @export
-class PGSpecial(object):
+class PGSpecial:
     # Default static commands that don't rely on PGSpecial state are registered
     # via the special_command decorator and stored in default_commands
-    default_commands = {}
+    default_commands: ClassVar[dict] = {}
 
     def __init__(self):
         self.timing_enabled = True
@@ -106,7 +106,7 @@ class PGSpecial(object):
         except KeyError:
             special_cmd = commands[command.lower()]
             if special_cmd.case_sensitive:
-                raise CommandNotFound("Command not found: %s" % command)
+                raise CommandNotFound(f"Command not found: {command}")
 
         if special_cmd.arg_type == NO_QUERY:
             return special_cmd.handler()
@@ -147,7 +147,7 @@ class PGSpecial(object):
                 message += "\nSyntax:\n"
                 message += helpcommand["synopsis"]
         else:
-            message = 'No help available for "%s"' % pattern
+            message = f'No help available for "{pattern}"'
             message += "\nTry \\h with no arguments to see available help."
 
         return [(None, None, None, message)]
@@ -183,7 +183,7 @@ class PGSpecial(object):
         if hasattr(self, "pset_" + key):
             return getattr(self, "pset_" + key)(val)
         else:
-            return [(None, None, None, "'%s' is currently not supported by pset" % key)]
+            return [(None, None, None, f"'{key}' is currently not supported by pset")]
 
     def pset_pager(self, value):
         if value == "always":
@@ -196,7 +196,7 @@ class PGSpecial(object):
             self.pager_config = PAGER_OFF
         else:
             self.pager_config = PAGER_LONG_OUTPUT
-        return [(None, None, None, "%s" % PAGER_MSG[self.pager_config])]
+        return [(None, None, None, f"{PAGER_MSG[self.pager_config]}")]
 
     def set_pager(self, pattern, **_):
         if not pattern:
@@ -205,10 +205,10 @@ class PGSpecial(object):
                 msg = "Pager reset to system default."
             else:
                 os.environ["PAGER"] = self.pager
-                msg = "Reset pager back to default. Default: %s" % self.pager
+                msg = f"Reset pager back to default. Default: {self.pager}"
         else:
             os.environ["PAGER"] = pattern
-            msg = "PAGER set to %s." % pattern
+            msg = f"PAGER set to {pattern}."
 
         return [(None, None, None, msg)]
 
@@ -301,7 +301,7 @@ def register_special_command(
         )
 
 
-def chunks(l, n):  # noqa
+def chunks(l, n):
     n = max(1, n)
     return [l[i : i + n] for i in range(0, len(l), n)]
 

@@ -1,8 +1,7 @@
-from __future__ import unicode_literals
+from collections import namedtuple
 import logging
 import shlex
 import subprocess
-from collections import namedtuple
 
 from psycopg.sql import SQL
 
@@ -899,7 +898,7 @@ def list_text_search_configurations(cur, pattern, verbose):
                 None,
                 None,
                 None,
-                'Did not find any results for pattern "{}".'.format(pattern),
+                f'Did not find any results for pattern "{pattern}".',
             )
         return
 
@@ -1582,13 +1581,16 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
                 for category in range(4):
                     have_heading = False
                     for row in cur:
-                        if category == 0 and row[2] == "O":
-                            list_rule = True
-                        elif category == 1 and row[2] == "D":
-                            list_rule = True
-                        elif category == 2 and row[2] == "A":
-                            list_rule = True
-                        elif category == 3 and row[2] == "R":
+                        if (
+                            category == 0
+                            and row[2] == "O"
+                            or category == 1
+                            and row[2] == "D"
+                            or category == 2
+                            and row[2] == "A"
+                            or category == 3
+                            and row[2] == "R"
+                        ):
                             list_rule = True
 
                         if not list_rule:
@@ -1664,7 +1666,7 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
                         else:
                             status.append(f"            {row[0]}\n")
                 else:
-                    status.append("Number of partitions %i: (Use \\d+ to list them.)\n" % cur.rowcount)
+                    status.append(f"Number of partitions {cur.rowcount:i}: (Use \\d+ to list them.)\n")
 
     if view_def:
         # /* Footer information about a view */
@@ -1736,9 +1738,8 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
                     elif category == 2:
                         if tgenabled == "A":
                             list_trigger = True
-                    elif category == 3:
-                        if tgenabled == "R":
-                            list_trigger = True
+                    elif category == 3 and tgenabled == "R":
+                        list_trigger = True
                     if list_trigger is False:
                         continue
 
@@ -1836,7 +1837,7 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
         if not verbose:
             # /* print the number of child tables, if any */
             if cur.rowcount > 0:
-                status.append("Number of child tables: %d (Use \\d+ to list them.)\n" % cur.rowcount)
+                status.append(f"Number of child tables: {cur.rowcount:d} (Use \\d+ to list them.)\n")
         else:
             if cur.rowcount > 0:
                 status.append("Child tables")
