@@ -1,4 +1,11 @@
 
+Unreleased
+==========
+
+Bug fixes:
+----------
+* Show per-column foreign data wrapper options in ``\d`` and ``\d+`` for foreign tables.
+
 2.3.0 (2026-09-14)
 ==================
 
