@@ -1209,6 +1209,19 @@ def test_slash_sf_verbose(executor):
 
 
 @fdw_test
+@pytest.mark.parametrize("command", [r"\d", r"\d+"])
+def test_describe_foreign_column_options(executor, connection, command):
+    with foreign_db_environ():
+        with connection.cursor() as cursor:
+            cursor.execute("ALTER FOREIGN TABLE foreign_foo ALTER COLUMN b OPTIONS (ADD column_name 'remote_b')")
+
+        _, rows, headers, _ = executor(f"{command} foreign_foo")
+
+    options = headers.index("FDW Options")
+    assert [row[options] for row in rows] == ["", "(column_name 'remote_b')"]
+
+
+@fdw_test
 def test_slash_dE(executor):
     with foreign_db_environ():
         results = executor(r"\dE")
