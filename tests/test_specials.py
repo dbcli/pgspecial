@@ -8,6 +8,9 @@ import pytest
 
 objects_listing_headers = ["Schema", "Name", "Type", "Owner", "Size", "Description"]
 
+# PostgreSQL 17 added MAINTAIN (m) to GRANT ALL ON TABLES.
+ALL_TABLE_PRIVILEGES = "arwdDxtm" if SERVER_VERSION >= 170000 else "arwdDxt"
+
 # note: technically, this is the database encoding, not the client
 # locale but for the purpose of testing we can assume the server
 # and the client are using the same locale
@@ -327,7 +330,9 @@ def test_slash_d_view_verbose(executor):
         ["id1", "integer", "", "plain", None],
         ["txt1", "text", "", "extended", None],
     ]
-    status = "View definition:\n SELECT tbl1.id1,\n    tbl1.txt1\n   FROM tbl1; \n"
+    # PostgreSQL 16 stopped qualifying the columns in this single-table view.
+    prefix = "tbl1." if SERVER_VERSION < 160000 else ""
+    status = f"View definition:\n SELECT {prefix}id1,\n    {prefix}txt1\n   FROM tbl1; \n"
 
     expected = [title, rows, headers, status]
     assert results == expected
@@ -502,7 +507,7 @@ def test_slash_ddp(executor):
     title = None
     rows = [
         ("postgres", "schema1", "table", "test_role=r/postgres"),
-        ("postgres", "schema2", "table", "test_role=arwdDxt/postgres"),
+        ("postgres", "schema2", "table", f"test_role={ALL_TABLE_PRIVILEGES}/postgres"),
     ]
 
     headers = [
@@ -521,7 +526,7 @@ def test_slash_ddp_pattern(executor):
     """List all schemas."""
     results = executor(r"\ddp schema2")
     title = None
-    rows = [("postgres", "schema2", "table", "test_role=arwdDxt/postgres")]
+    rows = [("postgres", "schema2", "table", f"test_role={ALL_TABLE_PRIVILEGES}/postgres")]
     headers = [
         "Owner",
         "Schema",
