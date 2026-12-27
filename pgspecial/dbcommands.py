@@ -355,7 +355,7 @@ def list_extensions(cur, pattern, verbose):
         params = {}
         if pattern:
             _, schema = sql_name_pattern(pattern)
-            params["pattern"] += SQL("WHERE e.extname ~ {}").format(schema)
+            params["pattern"] = SQL("WHERE e.extname ~ {}").format(schema)
         else:
             params["pattern"] = SQL("")
 
