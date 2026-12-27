@@ -1,4 +1,11 @@
 
+Upcoming (TBD)
+==============
+
+Bug fixes:
+----------
+* Fix ``\dx+ pattern`` failing with ``KeyError: 'pattern'``.
+
 2.3.0 (2026-09-14)
 ==================
 

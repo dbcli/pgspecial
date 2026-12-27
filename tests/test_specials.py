@@ -768,6 +768,13 @@ def test_slash_dx_verbose(executor):
 
 
 @dbtest
+def test_slash_dx_verbose_pattern(executor):
+    """List the objects of the extensions matching a pattern in verbose mode."""
+    assert executor(r"\dx+ plpgsql") == executor(r"\dx+")
+    assert executor(r"\dx+ nope")[-1] == 'Did not find any extension named "nope".'
+
+
+@dbtest
 def test_slash_dT(executor):
     """List all datatypes."""
     results = executor(r"\dT")
