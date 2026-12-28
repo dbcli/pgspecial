@@ -5,6 +5,7 @@ Upcoming (TBD)
 Internal:
 ---------
 * Declare an SPDX license identifier and verify release tags against built package metadata.
+* Publish package releases to PyPI with GitHub Actions.
 
 Bug fixes:
 ----------
