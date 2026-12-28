@@ -2,6 +2,10 @@
 Upcoming (TBD)
 ==============
 
+Internal:
+---------
+* Declare an SPDX license identifier and verify release tags against built package metadata.
+
 Bug fixes:
 ----------
 * Fix ``\dx+ pattern`` failing with ``KeyError: 'pattern'``.

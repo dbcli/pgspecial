@@ -4,10 +4,22 @@ dynamic = ["version"]
 description = "Meta-commands handler for Postgres Database."
 readme = "README.rst"
 requires-python = ">=3.11"
-license = { text = "BSD" }
+license = "BSD-3-Clause"
+license-files = ["License.txt"]
 authors = [{ name = "Pgcli Core Team", email = "pgcli-dev@googlegroups.com" }]
 keywords = ["postgres", "database", "cli", "meta-commands"]
 dependencies = ["click>=4.1", "sqlparse>=0.1.19", "psycopg>=3.0.10"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+
+[project.urls]
+Homepage = "https://github.com/dbcli/pgspecial"
 
 [project.optional-dependencies]
 dev = [
@@ -22,7 +34,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["setuptools>=64.0", "setuptools-scm>=8"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools_scm]
