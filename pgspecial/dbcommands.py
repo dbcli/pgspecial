@@ -1249,7 +1249,7 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
 
         # /* FDW options for foreign table column, only for 9.2 or later */
         if tableinfo.relkind == "f":
-            cell.append(att_cols["attfdwoptions"])
+            cell.append(row[att_cols["attfdwoptions"]])
 
         if verbose:
             storage = row[att_cols["attstorage"]]
