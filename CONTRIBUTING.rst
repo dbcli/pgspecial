@@ -26,6 +26,19 @@ Once the 'upstream' end point is added you can then periodically do a ``git
 pull upstream master`` to update your local copy and then do a ``git push
 origin master`` to keep your own fork up to date.
 
+Releasing
+---------
+
+To publish a release, prepare the corresponding ``changelog.rst`` entry and
+create a GitHub Release with the tag ``v<version>`` (for example, ``v2.3.1``).
+The ``.github/workflows/publish.yml`` workflow runs the test suite, builds and
+validates the distributions, checks that the release tag matches the built
+package version, and publishes the package to PyPI.
+
+The repository must be configured as a `PyPI trusted publisher
+<https://docs.pypi.org/trusted-publishers/using-a-publisher/>`_ for the
+``publish.yml`` workflow and the GitHub Actions environment named ``release``.
+
 Local Setup
 -----------
 
@@ -43,21 +56,15 @@ Set up [uv](https://docs.astral.sh/uv/getting-started/installation/) for develop
     source ./pgspecial-dev/bin/activate
 
 Once the virtualenv is activated, `cd` into the local clone of pgspecial folder
-and install pgspecial using pip as follows:
+and install pgspecial using uv:
 
 ::
 
     $ uv pip install --editable .[dev]
 
-    or
-
-    $ pip install -e .[dev]
-
-This will install the necessary dependencies as well as install pgspecial from
-the working folder into the virtualenv. By installing it using `pip install -e`
-we've linked the pgspecial installation with the working copy. So any changes
-made to the code is immediately available in the installed version of
-pgspecial.
+This installs the necessary dependencies and links pgspecial from the working
+folder into the virtualenv, so changes are immediately available in the
+installed version.
 
 Adding PostgreSQL Special (Meta) Commands
 -----------------------------------------
@@ -134,5 +141,5 @@ using the ``pre-commit`` hooks available in this repo:
 
 ::
 
-    $ pip install pre-commit
+    $ uv pip install pre-commit
     $ pre-commit install
