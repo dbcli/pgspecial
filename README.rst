@@ -6,6 +6,8 @@ Meta-commands for Postgres
 This package provides an API to execute meta-commands (AKA "special", or
 "backslash commands") on PostgreSQL.
 
+pgspecial supports Linux, macOS, and Windows with Python 3.11 through 3.15.
+
 Quick Start
 -----------
 

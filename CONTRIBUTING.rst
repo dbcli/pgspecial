@@ -124,6 +124,10 @@ After that, tests can be run with:
 
     pytest
 
+The full test suite requires a PostgreSQL server and runs on Linux in CI.
+CI also runs the database-independent tests on macOS and Windows, using Python
+3.11 and 3.15.
+
 Pytest configuration can be found in the ``tool.pytest.ini_options`` table of the ``pyproject.toml`` file.
 
 Enforcing the code style (linting)
