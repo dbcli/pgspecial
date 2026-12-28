@@ -23,6 +23,10 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/dbcli/pgspecial"
+Documentation = "https://github.com/dbcli/pgspecial#readme"
+Source = "https://github.com/dbcli/pgspecial"
+Issues = "https://github.com/dbcli/pgspecial/issues"
+Changelog = "https://github.com/dbcli/pgspecial/blob/main/changelog.rst"
 
 [dependency-groups]
 dev = [
