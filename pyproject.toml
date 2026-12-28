@@ -10,6 +10,9 @@ authors = [{ name = "Pgcli Core Team", email = "pgcli-dev@googlegroups.com" }]
 keywords = ["postgres", "database", "cli", "meta-commands"]
 dependencies = ["click>=4.1", "sqlparse>=0.1.19", "psycopg>=3.0.10"]
 classifiers = [
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
