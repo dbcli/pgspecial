@@ -60,7 +60,8 @@ and install pgspecial using uv:
 
 ::
 
-    $ uv pip install --editable .[dev]
+    $ uv pip install --group dev
+    $ uv pip install --editable .
 
 This installs the necessary dependencies and links pgspecial from the working
 folder into the virtualenv, so changes are immediately available in the
@@ -114,7 +115,8 @@ First, install the requirements for testing:
 
 ::
 
-    uv pip install -e .[dev]
+    uv pip install --group dev
+    uv pip install --editable .
 
 After that, tests can be run with:
 

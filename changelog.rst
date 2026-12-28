@@ -4,6 +4,7 @@ Upcoming (TBD)
 
 Internal:
 ---------
+* Move development tools into a non-published dependency group and configure tox in ``pyproject.toml``.
 * Declare an SPDX license identifier and verify release tags against built package metadata.
 * Publish package releases to PyPI with GitHub Actions.
 

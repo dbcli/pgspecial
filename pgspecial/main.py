@@ -301,9 +301,9 @@ def register_special_command(
         )
 
 
-def chunks(l, n):
+def chunks(items, n):
     n = max(1, n)
-    return [l[i : i + n] for i in range(0, len(l), n)]
+    return [items[i : i + n] for i in range(0, len(items), n)]
 
 
 @special_command("\\e", "\\e [file]", "Edit the query with external editor.", arg_type=NO_QUERY)
