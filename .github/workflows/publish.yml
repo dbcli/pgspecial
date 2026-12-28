@@ -43,7 +43,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: uv sync --all-extras -p ${{ matrix.python-version }}
+        run: uv sync --all-groups --all-extras -p ${{ matrix.python-version }}
 
       - name: Run unit tests
         env:
@@ -71,7 +71,7 @@ jobs:
         python-version: '3.13'
 
     - name: Install dependencies
-      run: uv sync --all-extras -p 3.13
+      run: uv sync --all-groups --all-extras -p 3.13
 
     - name: Build
       run: uv build
