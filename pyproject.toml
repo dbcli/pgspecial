@@ -42,6 +42,7 @@ dev = [
     "twine>=1.11.0",
     "wheel>=0.38.1",
     "build>=1.0.3",
+    "mypy>=2.5.0",
 ]
 
 [build-system]
@@ -58,6 +59,31 @@ line-length = 140
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 known-first-party = ['pgspecial', 'tests']
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["pgspecial"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_return_any = true
+warn_unused_configs = true
+strict_equality = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+# The SQL command module composes fragments through dynamically typed SQL objects.
+module = "pgspecial.dbcommands"
+disable_error_code = ["assignment", "operator", "var-annotated"]
+
+[[tool.mypy.overrides]]
+# Click's editor overload and the externally initialized singleton exceed current stubs.
+module = "pgspecial.iocommands"
+disable_error_code = ["assignment", "call-overload", "operator", "union-attr"]
+
+[[tool.mypy.overrides]]
+# The command registry forwards heterogeneous callbacks through *args and **kwargs.
+module = "pgspecial.main"
+disable_error_code = ["misc"]
 
 [tool.pytest.ini_options]
 minversion = "6.0"
@@ -82,3 +108,6 @@ commands = [
 
 [tool.tox.env.style]
 commands = [["ruff", "check"], ["ruff", "format", "--diff"]]
+
+[tool.tox.env.type]
+commands = [["mypy", "--no-pretty"]]

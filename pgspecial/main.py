@@ -1,7 +1,8 @@
 from collections import namedtuple
+from collections.abc import Callable, Sequence
 import logging
 import os
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from . import export
 from .help.commands import helpcommands
@@ -37,9 +38,9 @@ class CommandNotFound(Exception):
 class PGSpecial:
     # Default static commands that don't rely on PGSpecial state are registered
     # via the special_command decorator and stored in default_commands
-    default_commands: ClassVar[dict] = {}
+    default_commands: ClassVar[dict[str, Any]] = {}
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.timing_enabled = True
 
         self.commands = self.default_commands.copy()
@@ -91,10 +92,10 @@ class PGSpecial:
             arg_type=PARSED_QUERY,
         )
 
-    def register(self, *args, **kwargs):
+    def register(self, *args: Any, **kwargs: Any) -> None:
         register_special_command(*args, command_dict=self.commands, **kwargs)
 
-    def execute(self, cur, sql):
+    def execute(self, cur: Any, sql: str) -> Any:
         commands = self.commands
         command, verbose, pattern = parse_special_command(sql)
 
@@ -115,23 +116,23 @@ class PGSpecial:
         elif special_cmd.arg_type == RAW_QUERY:
             return special_cmd.handler(cur=cur, query=sql)
 
-    def show_help(self, pattern, **_):
+    def show_help(self, pattern: str, **_) -> Any:
         if pattern.strip():
             return self.show_command_help(pattern)
 
         headers = ["Command", "Description"]
         result = []
 
-        for _, value in sorted(self.commands.items()):
+        for _command_name, value in sorted(self.commands.items()):
             if not value.hidden:
                 result.append((value.syntax, value.description))
         return [(None, result, headers, None)]
 
-    def show_command_help_listing(self):
+    def show_command_help_listing(self) -> list[tuple[None, list[list[str]], list[Any], None]]:
         table = chunks(sorted(helpcommands.keys()), 6)
         return [(None, table, [], None)]
 
-    def show_command_help(self, pattern, **_):
+    def show_command_help(self, pattern: str, **_: Any) -> Any:
         command = pattern.strip().upper()
         message = ""
 
@@ -152,7 +153,7 @@ class PGSpecial:
 
         return [(None, None, None, message)]
 
-    def toggle_expanded_output(self, pattern, **_):
+    def toggle_expanded_output(self, pattern: str, **_: Any) -> Any:
         flag = pattern.strip()
         if flag == "auto":
             self.auto_expand = True
@@ -170,13 +171,13 @@ class PGSpecial:
         message += "on." if self.expanded_output else "off."
         return [(None, None, None, message)]
 
-    def toggle_timing(self):
+    def toggle_timing(self) -> list[tuple[None, None, None, str]]:
         self.timing_enabled = not self.timing_enabled
         message = "Timing is "
         message += "on." if self.timing_enabled else "off."
         return [(None, None, None, message)]
 
-    def call_pset(self, pattern, **_):
+    def call_pset(self, pattern, **_: Any) -> Any:
         pattern = pattern.split(" ", 2)
         val = pattern[1] if len(pattern) > 1 else ""
         key = pattern[0]
@@ -185,7 +186,7 @@ class PGSpecial:
         else:
             return [(None, None, None, f"'{key}' is currently not supported by pset")]
 
-    def pset_pager(self, value):
+    def pset_pager(self, value: str) -> list[tuple[None, None, None, str]]:
         if value == "always":
             self.pager_config = PAGER_ALWAYS
         elif value == "off":
@@ -198,7 +199,7 @@ class PGSpecial:
             self.pager_config = PAGER_LONG_OUTPUT
         return [(None, None, None, f"{PAGER_MSG[self.pager_config]}")]
 
-    def set_pager(self, pattern, **_):
+    def set_pager(self, pattern: str, **_: Any) -> list[tuple[None, None, None, str]]:
         if not pattern:
             if not self.pager:
                 os.environ.pop("PAGER", None)
@@ -214,7 +215,7 @@ class PGSpecial:
 
 
 @export
-def content_exceeds_width(row, width):
+def content_exceeds_width(row: Sequence[str], width: int) -> bool:
     # Account for 3 characters between each column
     separator_space = len(row) * 3
     # Add 2 columns for a bit of buffer
@@ -223,7 +224,7 @@ def content_exceeds_width(row, width):
 
 
 @export
-def parse_special_command(sql):
+def parse_special_command(sql: str) -> tuple[str, bool, str]:
     command, _, arg = sql.partition(" ")
     verbose = "+" in command
 
@@ -231,7 +232,7 @@ def parse_special_command(sql):
     return (command, verbose, arg.strip())
 
 
-def show_extra_help_command(command, syntax, description):
+def show_extra_help_command(command: str, syntax: str, description: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     r"""
     A decorator used internally for registering help for a command that is not
     automatically executed via PGSpecial.execute, but invoked manually by the
@@ -242,24 +243,24 @@ def show_extra_help_command(command, syntax, description):
     def placeholder():
         raise RuntimeError
 
-    def wrapper(wrapped):
+    def wrapper(wrapped: Callable[..., Any]) -> Callable[..., Any]:
         return wrapped
 
     return wrapper
 
 
 def special_command(
-    command,
-    syntax,
-    description,
-    arg_type=PARSED_QUERY,
-    hidden=False,
-    case_sensitive=True,
-    aliases=(),
-):
+    command: str,
+    syntax: str,
+    description: str,
+    arg_type: int = PARSED_QUERY,
+    hidden: bool = False,
+    case_sensitive: bool = True,
+    aliases: Sequence[str] = (),
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """A decorator used internally for static special commands"""
 
-    def wrapper(wrapped):
+    def wrapper(wrapped: Callable[..., Any]) -> Callable[..., Any]:
         register_special_command(
             wrapped,
             command,
@@ -277,14 +278,14 @@ def special_command(
 
 
 def register_special_command(
-    handler,
-    command,
-    syntax,
-    description,
-    arg_type=PARSED_QUERY,
-    hidden=False,
-    case_sensitive=True,
-    aliases=(),
+    handler: Callable[..., Any],
+    command: str,
+    syntax: str,
+    description: str,
+    arg_type: int = PARSED_QUERY,
+    hidden: bool = False,
+    case_sensitive: bool = True,
+    aliases: Sequence[str] = (),
     command_dict=None,
 ):
     cmd = command.lower() if not case_sensitive else command
@@ -301,7 +302,7 @@ def register_special_command(
         )
 
 
-def chunks(items, n):
+def chunks(items: list[str], n: int) -> list[list[str]]:
     n = max(1, n)
     return [items[i : i + n] for i in range(0, len(items), n)]
 

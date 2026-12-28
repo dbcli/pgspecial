@@ -1,9 +1,11 @@
+from collections.abc import Sequence
 from contextlib import ExitStack
 import logging
 from os.path import expanduser
 import re
 import shlex
 import sys
+from typing import Any
 
 import click
 import psycopg
@@ -26,7 +28,7 @@ _logger = logging.getLogger(__name__)
 
 
 @export
-def editor_command(command):
+def editor_command(command: str):
     """
     Is this an external editor command?  (\\e or \\ev)
 
@@ -47,7 +49,7 @@ def editor_command(command):
 
 
 @export
-def get_filename(sql):
+def get_filename(sql: str):
     if sql.strip().startswith("\\e"):
         _command, _, filename = sql.partition(" ")
         return filename.strip() or None
@@ -59,7 +61,7 @@ def get_filename(sql):
     f"\\watch [sec={DEFAULT_WATCH_SECONDS}]",
     "Execute query every `sec` seconds.",
 )
-def get_watch_command(command):
+def get_watch_command(command: str) -> tuple[str | None, int | None]:
     match = re.match(r"(.*?)[\s]*\\watch(\s+\d+)?\s*;?\s*$", command, re.DOTALL)
     if match:
         groups = match.groups(default=f"{DEFAULT_WATCH_SECONDS}")
@@ -68,7 +70,7 @@ def get_watch_command(command):
 
 
 @export
-def get_editor_query(sql):
+def get_editor_query(sql: str) -> str:
     """Get the query part of an editor command."""
     sql = sql.strip()
 
@@ -83,7 +85,7 @@ def get_editor_query(sql):
 
 
 @export
-def open_external_editor(filename=None, sql=None, editor=None):
+def open_external_editor(filename: str | None = None, sql: str | None = None, editor: str | None = None) -> tuple[str, str | None]:
     """
     Open external editor, wait for the user to type in his query,
     return the query.
@@ -121,13 +123,13 @@ def open_external_editor(filename=None, sql=None, editor=None):
     return (query, message)
 
 
-def read_from_file(path):
+def read_from_file(path: str) -> str:
     with open(expanduser(path), encoding="utf-8") as f:
         contents = f.read()
     return contents
 
 
-def _index_of_file_name(tokenlist):
+def _index_of_file_name(tokenlist: Sequence[Any]):
     for idx, token in reversed(list(enumerate(tokenlist[:-2]))):
         if token.is_keyword and token.value.upper() in ("TO", "FROM"):
             return idx + 2
@@ -140,7 +142,7 @@ def _index_of_file_name(tokenlist):
     "Copy data between a file and a table.",
     case_sensitive=False,
 )
-def copy(cur, pattern, verbose):
+def copy(cur: Any, pattern: str, verbose: bool) -> Any:
     """Copies table data to/from files"""
 
     # Replace the specified file destination with STDIN or STDOUT
@@ -184,7 +186,7 @@ def copy(cur, pattern, verbose):
         return [(None, None, None, cur.statusmessage)]
 
 
-def subst_favorite_query_args(query, args):
+def subst_favorite_query_args(query: str, args: list[str]) -> list[str | None]:
     """replace positional parameters ($1,$2,...$n) in query."""
     is_query_with_aggregation = ("$*" in query) or ("$@" in query)
 
@@ -228,7 +230,7 @@ def subst_favorite_query_args(query, args):
 
 
 @special_command("\\n", "\\n[+] [name] [param1 param2 ...]", "List or execute named queries.")
-def execute_named_query(cur, pattern, **_):
+def execute_named_query(cur: Any, pattern: str, **_: Any) -> Any:
     """Returns (title, rows, headers, status)"""
     if pattern == "":
         return list_named_queries(True)
@@ -263,7 +265,7 @@ def execute_named_query(cur, pattern, **_):
         return [(title, None, None, cur.statusmessage)]
 
 
-def list_named_queries(verbose):
+def list_named_queries(verbose: bool) -> Any:
     """List of all named queries.
     Returns (title, rows, headers, status)"""
     if not verbose:
@@ -281,7 +283,7 @@ def list_named_queries(verbose):
 
 
 @special_command("\\np", "\\np name_pattern", "Print a named query.")
-def get_named_query(pattern, **_):
+def get_named_query(pattern: str, **_: Any) -> Any:
     """Get a named query that matches name_pattern.
 
     The named pattern can be a regular expression. Returns (title,
@@ -308,7 +310,7 @@ def get_named_query(pattern, **_):
 
 
 @special_command("\\ns", "\\ns name query", "Save a named query.")
-def save_named_query(pattern, **_):
+def save_named_query(pattern: str, **_: Any) -> Any:
     """Save a new named query.
     Returns (title, rows, headers, status)"""
 
@@ -316,7 +318,7 @@ def save_named_query(pattern, **_):
     if not pattern:
         return [(None, None, None, usage)]
 
-    name, _, query = pattern.partition(" ")
+    name, _separator, query = pattern.partition(" ")
 
     # If either name or query is missing then print the usage and complain.
     if (not name) or (not query):
@@ -327,7 +329,7 @@ def save_named_query(pattern, **_):
 
 
 @special_command("\\nd", "\\nd [name]", "Delete a named query.")
-def delete_named_query(pattern, **_):
+def delete_named_query(pattern: str, **_: Any) -> Any:
     """Delete an existing named query."""
     usage = "Syntax: \\nd name.\n\n" + NamedQueries.instance.usage
     if not pattern:

@@ -1,7 +1,10 @@
-class NamedQueries:
-    section_name = "named queries"
+from typing import Any, ClassVar
 
-    usage = """Named Queries are a way to save frequently used queries
+
+class NamedQueries:
+    section_name: ClassVar[str] = "named queries"
+
+    usage: ClassVar[str] = """Named Queries are a way to save frequently used queries
 with a short name. Think of them as favorites.
 Examples:
 
@@ -30,28 +33,28 @@ Examples:
 """
 
     # Class-level variable, for convenience to use as a singleton.
-    instance = None
+    instance: ClassVar["NamedQueries | None"] = None
 
-    def __init__(self, config):
+    def __init__(self, config: Any) -> None:
         self.config = config
 
     @classmethod
-    def from_config(cls, config):
+    def from_config(cls, config: Any) -> "NamedQueries":
         return NamedQueries(config)
 
-    def list(self):
+    def list(self) -> Any:
         return self.config.get(self.section_name, [])
 
-    def get(self, name):
+    def get(self, name: str) -> Any:
         return self.config.get(self.section_name, {}).get(name, None)
 
-    def save(self, name, query):
+    def save(self, name: str, query: str) -> None:
         if self.section_name not in self.config:
             self.config[self.section_name] = {}
         self.config[self.section_name][name] = query
         self.config.write()
 
-    def delete(self, name):
+    def delete(self, name: str) -> str:
         try:
             del self.config[self.section_name][name]
         except KeyError:
