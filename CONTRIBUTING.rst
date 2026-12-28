@@ -149,3 +149,9 @@ using the ``pre-commit`` hooks available in this repo:
 
     $ uv pip install pre-commit
     $ pre-commit install
+
+Type annotations can be checked locally with mypy:
+
+::
+
+    $ uv run tox -e type

@@ -2,6 +2,7 @@ from collections import namedtuple
 import logging
 import shlex
 import subprocess
+from typing import Any
 
 from psycopg.sql import SQL
 
@@ -41,7 +42,7 @@ log = logging.getLogger(__name__)
 
 
 @special_command("\\l", "\\l[+] [pattern]", "List databases.", aliases=("\\list",))
-def list_databases(cur, pattern, verbose):
+def list_databases(cur: Any, pattern: str, verbose: bool):
     params = {}
     query = SQL(
         """SELECT d.datname as name,
@@ -87,7 +88,7 @@ def list_databases(cur, pattern, verbose):
 
 
 @special_command("\\du", "\\du[+] [pattern]", "List roles.")
-def list_roles(cur, pattern, verbose):
+def list_roles(cur: Any, pattern: str, verbose: bool):
     """
     Returns (title, rows, headers, status)
     """
@@ -148,7 +149,7 @@ def list_roles(cur, pattern, verbose):
 
 
 @special_command("\\dp", "\\dp [pattern]", "List privileges.", aliases=("\\z",))
-def list_privileges(cur, pattern, verbose):
+def list_privileges(cur: Any, pattern: str, verbose: bool):
     """Returns (title, rows, headers, status)"""
     sql = SQL(
         """
@@ -228,7 +229,7 @@ def list_privileges(cur, pattern, verbose):
 
 
 @special_command("\\ddp", "\\ddp [pattern]", "Lists default access privilege settings.")
-def list_default_privileges(cur, pattern, verbose):
+def list_default_privileges(cur: Any, pattern: str, verbose: bool):
     """Returns (title, rows, headers, status)"""
     sql = SQL(
         """
@@ -266,7 +267,7 @@ def list_default_privileges(cur, pattern, verbose):
 
 
 @special_command("\\db", "\\db[+] [pattern]", "List tablespaces.")
-def list_tablespaces(cur, pattern, **_):
+def list_tablespaces(cur: Any, pattern: str, **_: Any):
     """
     Returns (title, rows, headers, status)
     """
@@ -303,7 +304,7 @@ def list_tablespaces(cur, pattern, **_):
 
 
 @special_command("\\dn", "\\dn[+] [pattern]", "List schemas.")
-def list_schemas(cur, pattern, verbose):
+def list_schemas(cur: Any, pattern: str, verbose: bool):
     """
     Returns (title, rows, headers, status)
     """
@@ -341,8 +342,8 @@ def list_schemas(cur, pattern, verbose):
 
 # https://github.com/postgres/postgres/blob/master/src/bin/psql/describe.c#L5471-L5638
 @special_command("\\dx", "\\dx[+] [pattern]", "List extensions.")
-def list_extensions(cur, pattern, verbose):
-    def _find_extensions(cur, pattern):
+def list_extensions(cur: Any, pattern: str, verbose: bool):
+    def _find_extensions(cur: Any, pattern: str):
         sql = SQL(
             """
             SELECT e.extname, e.oid
@@ -364,7 +365,7 @@ def list_extensions(cur, pattern, verbose):
         cur.execute(formatted_query)
         return cur.fetchall()
 
-    def _describe_extension(cur, oid):
+    def _describe_extension(cur: Any, oid: Any):
         sql = SQL(
             """
             SELECT  pg_catalog.pg_describe_object(classid, objid, 0)
@@ -431,7 +432,7 @@ def list_extensions(cur, pattern, verbose):
         yield None, cur, headers, cur.statusmessage
 
 
-def list_objects(cur, pattern, verbose, relkinds, show_system=False):
+def list_objects(cur: Any, pattern: str, verbose: bool, relkinds: list[str], show_system: bool = False):
     """
     Returns (title, rows, header, status)
 
@@ -515,57 +516,57 @@ def list_objects(cur, pattern, verbose, relkinds, show_system=False):
 
 
 @special_command("\\dt", "\\dt[+] [pattern]", "List tables.")
-def list_tables(cur, pattern, verbose):
+def list_tables(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["r", "p", ""])
 
 
 @special_command("\\dtS", "\\dtS[+] [pattern]", "List user and system tables.")
-def list_tables_system(cur, pattern, verbose):
+def list_tables_system(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["r", "p", ""], show_system=True)
 
 
 @special_command("\\dv", "\\dv[+] [pattern]", "List views.")
-def list_views(cur, pattern, verbose):
+def list_views(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["v", ""])
 
 
 @special_command("\\dvS", "\\dvS[+] [pattern]", "List user and system views.")
-def list_views_system(cur, pattern, verbose):
+def list_views_system(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["v", ""], show_system=True)
 
 
 @special_command("\\dm", "\\dm[+] [pattern]", "List materialized views.")
-def list_materialized_views(cur, pattern, verbose):
+def list_materialized_views(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["m", ""])
 
 
 @special_command("\\dmS", "\\dmS[+] [pattern]", "List user and system materialized views.")
-def list_materialized_views_system(cur, pattern, verbose):
+def list_materialized_views_system(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["m", ""], show_system=True)
 
 
 @special_command("\\ds", "\\ds[+] [pattern]", "List sequences.")
-def list_sequences(cur, pattern, verbose):
+def list_sequences(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["S", ""])
 
 
 @special_command("\\dsS", "\\dsS[+] [pattern]", "List user and system sequences.")
-def list_sequences_system(cur, pattern, verbose):
+def list_sequences_system(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["S", ""], show_system=True)
 
 
 @special_command("\\di", "\\di[+] [pattern]", "List indexes.")
-def list_indexes(cur, pattern, verbose):
+def list_indexes(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["i", "I", ""])
 
 
 @special_command("\\diS", "\\diS[+] [pattern]", "List user and system indexes.")
-def list_indexes_system(cur, pattern, verbose):
+def list_indexes_system(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["i", "I", ""], show_system=True)
 
 
 @special_command("\\df", "\\df[+] [pattern]", "List functions.")
-def list_functions(cur, pattern, verbose):
+def list_functions(cur: Any, pattern: str, verbose: bool):
     if verbose:
         verbose_columns = """
             ,CASE
@@ -683,7 +684,7 @@ def list_functions(cur, pattern, verbose):
 
 
 @special_command("\\dT", "\\dT[S+] [pattern]", "List data types")
-def list_datatypes(cur, pattern, verbose):
+def list_datatypes(cur: Any, pattern: str, verbose: bool):
     sql = """SELECT n.nspname as schema,
                     pg_catalog.format_type(t.oid, NULL) AS name, """
 
@@ -760,7 +761,7 @@ def list_datatypes(cur, pattern, verbose):
 
 
 @special_command("\\dD", "\\dD[+] [pattern]", "List or describe domains.")
-def list_domains(cur, pattern, verbose):
+def list_domains(cur: Any, pattern: str, verbose: bool):
     if verbose:
         extra_cols = r""",
                pg_catalog.array_to_string(t.typacl, E'\n') AS access_privileges,
@@ -822,8 +823,8 @@ def list_domains(cur, pattern, verbose):
 
 
 @special_command("\\dF", "\\dF[+] [pattern]", "List text search configurations.")
-def list_text_search_configurations(cur, pattern, verbose):
-    def _find_text_search_configs(cur, pattern):
+def list_text_search_configurations(cur: Any, pattern: str, verbose: bool):
+    def _find_text_search_configs(cur: Any, pattern: str):
         sql = """
             SELECT c.oid,
                  c.cfgname,
@@ -848,7 +849,7 @@ def list_text_search_configurations(cur, pattern, verbose):
         cur.execute(sql, params)
         return cur.fetchall()
 
-    def _fetch_oid_details(cur, oid):
+    def _fetch_oid_details(cur: Any, oid: Any):
         params = {"oid": oid}
         sql = """
             SELECT
@@ -926,16 +927,16 @@ def list_text_search_configurations(cur, pattern, verbose):
 
 @special_command("describe", "DESCRIBE [pattern]", "", hidden=True, case_sensitive=False)
 @special_command("\\d", "\\d[+] [pattern]", "List or describe tables, views and sequences.")
-def describe_table_details(cur, pattern, verbose):
+def describe_table_details(cur: Any, pattern: str, verbose: bool):
     return _describe_table_details(cur, pattern, verbose)
 
 
 @special_command("\\dS", "\\dS[+] [pattern]", "List or describe user and system relations.")
-def describe_table_details_system(cur, pattern, verbose):
+def describe_table_details_system(cur: Any, pattern: str, verbose: bool):
     return _describe_table_details(cur, pattern, verbose, show_system=True)
 
 
-def _describe_table_details(cur, pattern, verbose, show_system=False):
+def _describe_table_details(cur: Any, pattern: str, verbose: bool, show_system: bool = False):
     """
     Returns (title, rows, headers, status)
     """
@@ -982,7 +983,7 @@ def _describe_table_details(cur, pattern, verbose, show_system=False):
     return results
 
 
-def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
+def describe_one_table_details(cur: Any, schema_name: str, relation_name: str, oid: Any, verbose: bool):
     if verbose and cur.connection.info.server_version >= 80200:
         suffix = """pg_catalog.array_to_string(c.reloptions || array(select
         'toast.' || x from pg_catalog.unnest(tc.reloptions) x), ', ')"""
@@ -1875,7 +1876,7 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
     return (title, cells, headers, "".join(status))
 
 
-def sql_name_pattern(pattern):
+def sql_name_pattern(pattern: str) -> tuple[str | None, str | None]:
     """
     Takes a wildcard-pattern and converts to an appropriate SQL pattern to be
     used in a WHERE clause.
@@ -1929,12 +1930,12 @@ def sql_name_pattern(pattern):
 class _FakeCursor(list):
     "Minimalistic wrapper simulating a real cursor, as far as pgcli is concerned."
 
-    def rowcount(self):
+    def rowcount(self) -> int:
         return len(self)
 
 
 @special_command("\\sf", "\\sf[+] FUNCNAME", "Show a function's definition.")
-def show_function_definition(cur, pattern, verbose):
+def show_function_definition(cur: Any, pattern: str, verbose: bool):
     params = {"pattern": pattern}
     if "(" in pattern:
         sql = "SELECT %(pattern)s::pg_catalog.regprocedure::pg_catalog.oid"
@@ -1969,21 +1970,21 @@ def show_function_definition(cur, pattern, verbose):
 
 
 @special_command("\\!", "\\! [command]", "Pass commands to shell.")
-def shell_command(cur, pattern, verbose):
+def shell_command(cur: Any, pattern: str, verbose: bool):
     cur, headers = [], []
     params = shlex.split(pattern)
     return [(None, cur, headers, subprocess.call(params))]
 
 
 @special_command("\\dE", "\\dE[S+] [pattern]", "List foreign tables.", aliases=())
-def list_foreign_tables(cur, pattern, verbose):
+def list_foreign_tables(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["f", ""])
 
 
 @special_command("\\dES", "\\dES[+] [pattern]", "List user and system foreign tables.")
-def list_foreign_tables_system(cur, pattern, verbose):
+def list_foreign_tables_system(cur: Any, pattern: str, verbose: bool):
     return list_objects(cur, pattern, verbose, ["f", ""], show_system=True)
 
 
-def titleize(column):
+def titleize(column: str) -> str:
     return column[0].capitalize() + " ".join(c for c in column[1:].split("_"))
