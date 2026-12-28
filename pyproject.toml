@@ -38,7 +38,6 @@ dev = [
     "twine>=1.11.0",
     "wheel>=0.38.1",
     "build>=1.0.3",
-    "psycopg[binary]>=3.0.10",
 ]
 
 [build-system]
