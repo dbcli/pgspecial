@@ -4,6 +4,7 @@ Upcoming (TBD)
 
 Internal:
 ---------
+* Run foreign table tests on a fresh database and preserve public schema ownership and grants between test runs.
 * Add project documentation and repository URLs, and configure Dependabot update checks.
 * Test and document Linux, macOS, and Windows support.
 * Move development tools into a non-published dependency group and configure tox in ``pyproject.toml``.
