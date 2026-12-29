@@ -12,6 +12,7 @@ Internal:
 
 Bug fixes:
 ----------
+* Fix ``\d`` raising ``ValueError`` for tables with partitions. Show the partition count, including zero.
 * Fix ``\dx+ pattern`` failing with ``KeyError: 'pattern'``.
 
 2.3.0 (2026-09-14)

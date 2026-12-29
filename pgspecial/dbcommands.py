@@ -1643,31 +1643,29 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
             cur.execute(sql)
             for row in cur:
                 status.append(f"Partition key: {row[0]}\n")
-            # /* print list of partitions */
-            sql = (
-                "select quote_ident(n.nspname) || '.' ||\n"
-                "       quote_ident(c.relname) || ' ' ||\n"
-                "       pg_get_expr(c.relpartbound, c.oid, true)\n"
-                "from pg_inherits i\n"
-                "inner join pg_class c\n"
-                "on c.oid = i.inhrelid\n"
-                "inner join pg_namespace n\n"
-                "on n.oid = c.relnamespace\n"
-                f"where i.inhparent = {oid} order by 1"
-            )
-            log.debug(sql)
-            cur.execute(sql)
-            if cur.rowcount > 0:
-                if verbose:
-                    first = True
-                    for row in cur:
-                        if first:
-                            status.append(f"Partitions: {row[0]}\n")
-                            first = False
-                        else:
-                            status.append(f"            {row[0]}\n")
-                else:
-                    status.append(f"Number of partitions {cur.rowcount:i}: (Use \\d+ to list them.)\n")
+            if verbose:
+                sql = (
+                    "select quote_ident(n.nspname) || '.' ||\n"
+                    "       quote_ident(c.relname) || ' ' ||\n"
+                    "       pg_get_expr(c.relpartbound, c.oid, true)\n"
+                    "from pg_inherits i\n"
+                    "inner join pg_class c\n"
+                    "on c.oid = i.inhrelid\n"
+                    "inner join pg_namespace n\n"
+                    "on n.oid = c.relnamespace\n"
+                    f"where i.inhparent = {oid} order by 1"
+                )
+                log.debug(sql)
+                cur.execute(sql)
+                for index, (partition,) in enumerate(cur):
+                    prefix = "Partitions: " if index == 0 else "            "
+                    status.append(f"{prefix}{partition}\n")
+            else:
+                # Only \d+ needs the names and deparsed bounds of every partition.
+                cur.execute("SELECT count(*) FROM pg_catalog.pg_inherits WHERE inhparent = %s", (oid,))
+                (count,) = cur.fetchone()
+                hint = " (Use \\d+ to list them.)" if count else ""
+                status.append(f"Number of partitions: {count}{hint}\n")
 
     if view_def:
         # /* Footer information about a view */
