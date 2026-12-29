@@ -220,6 +220,25 @@ def test_slash_d_wildcard(executor):
 
 
 @dbtest
+@pytest.mark.skipif(SERVER_VERSION < 100000, reason="Partitioning requires PostgreSQL 10+")
+def test_slash_d_partition_count(connection, executor):
+    with connection.transaction():
+        connection.execute("CREATE TEMP TABLE readings (id int) PARTITION BY RANGE (id) ON COMMIT DROP")
+        empty = executor(r"\d readings")[3]
+
+        connection.execute("CREATE TEMP TABLE readings_low PARTITION OF readings FOR VALUES FROM (0) TO (10)")
+        connection.execute("CREATE TEMP TABLE readings_high PARTITION OF readings FOR VALUES FROM (10) TO (20)")
+        status = executor(r"\d readings")[3]
+        verbose = executor(r"\d+ readings")[3]
+
+    assert empty == "Partition key: RANGE (id)\nNumber of partitions: 0\n"
+    assert status == "Partition key: RANGE (id)\nNumber of partitions: 2 (Use \\d+ to list them.)\n"
+    assert "readings_low FOR VALUES FROM (0) TO (10)" in verbose
+    assert "readings_high FOR VALUES FROM (10) TO (20)" in verbose
+    assert "Number of partitions" not in verbose
+
+
+@dbtest
 def test_slash_d_test_generated_default(executor):
     results = executor(r"\d schema3.test_generated_default")
     headers = ["Column", "Type", "Modifiers"]
