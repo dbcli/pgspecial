@@ -250,6 +250,21 @@ def test_slash_d_generated_column(connection, executor, kind, min_version):
 
 
 @dbtest
+@pytest.mark.parametrize("command", [r"\d", r"\d+"])
+def test_slash_d_long_expressions(connection, executor, command):
+    label = "測" * 128 + " end"
+    with connection.transaction():
+        connection.execute(f"CREATE TEMP TABLE long_expr (label text DEFAULT '{label}') ON COMMIT DROP")
+        if SERVER_VERSION >= 120000:
+            connection.execute(f"ALTER TABLE long_expr ADD COLUMN derived text GENERATED ALWAYS AS (label || '{label}') STORED")
+        rows = executor(f"{command} long_expr")[1]
+
+    assert rows[0][2] == f" default '{label}'::text"
+    if SERVER_VERSION >= 120000:
+        assert rows[1][2] == f" generated always as (label || '{label}'::text) stored"
+
+
+@dbtest
 def test_slash_d_table_verbose_1(executor):
     headers = ["Column", "Type", "Modifiers", "Storage", "Stats target", "Description"]
 
