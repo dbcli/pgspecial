@@ -27,9 +27,9 @@ def db_connection(dbname=None):
 
 
 try:
-    conn = db_connection(dbname=None)
+    with db_connection() as conn:
+        SERVER_VERSION = conn.info.server_version
     CAN_CONNECT_TO_DB = True
-    SERVER_VERSION = conn.info.server_version
 except psycopg.Error:
     CAN_CONNECT_TO_DB = False
     SERVER_VERSION = 0
@@ -42,7 +42,7 @@ dbtest = pytest.mark.skipif(
 
 
 def create_db(dbname=TEST_DB_NAME):
-    with db_connection(dbname=None).cursor() as cur:
+    with db_connection() as conn, conn.cursor() as cur:
         try:
             cur.execute(f"""CREATE DATABASE {dbname} encoding UTF8 LC_COLLATE 'en_US.UTF-8' LC_CTYPE 'en_US.UTF-8' template template0""")
         except psycopg.errors.DuplicateDatabase:
@@ -122,10 +122,16 @@ def setup_db(conn):
 
 def teardown_db(conn):
     with conn.cursor() as cur:
+        # Keep the original grants and ownership of public (pg_database_owner
+        # since PostgreSQL 15) by removing only the objects created by setup_db.
         cur.execute(
             """
-            DROP SCHEMA public CASCADE;
-            CREATE SCHEMA public;
+            DROP VIEW public.vw1;
+            DROP MATERIALIZED VIEW public.mvw1;
+            DROP TABLE public."Inh1", public.inh2, public.tbl1, public.tbl2, public.tbl3, public.tbl_with_triggers;
+            DROP FUNCTION public.func1(), public.trigger_noop();
+            DROP TYPE public.foo;
+            DROP DOMAIN public.gender_t;
             DROP SCHEMA IF EXISTS schema1 CASCADE;
             DROP SCHEMA IF EXISTS schema2 CASCADE;
             DROP SCHEMA IF EXISTS schema3 CASCADE;
@@ -134,13 +140,11 @@ def teardown_db(conn):
 
 
 def setup_foreign(conn):
-    foreign_conn = db_connection(FOREIGN_TEST_DB_NAME)
-    with foreign_conn.cursor() as foreign_cur:
+    with db_connection(FOREIGN_TEST_DB_NAME) as foreign_conn, foreign_conn.cursor() as foreign_cur:
         foreign_cur.execute("create table if not exists foreign_foo (a int, b text)")
 
     with conn.cursor() as cur:
         # foreign database wrapper
-        cur.execute("create extension if not exists postgres_fdw")
         cur.execute(
             "create server if not exists foreign_db_server "
             "foreign data wrapper postgres_fdw "
@@ -157,23 +161,20 @@ def setup_foreign(conn):
 def teardown_foreign(conn):
     with conn.cursor() as cur:
         cur.execute("drop server if exists foreign_db_server cascade")
-        cur.execute("drop extension if exists postgres_fdw")
         cur.execute(f"drop database if exists {FOREIGN_TEST_DB_NAME}")
 
 
 @contextmanager
 def foreign_db_environ():
-    conn2 = db_connection(dbname=TEST_DB_NAME)
-    create_db(FOREIGN_TEST_DB_NAME)
-    setup_foreign(conn2)
-    yield
-    teardown_foreign(conn2)
+    with db_connection(TEST_DB_NAME) as conn:
+        create_db(FOREIGN_TEST_DB_NAME)
+        try:
+            setup_foreign(conn)
+            yield
+        finally:
+            teardown_foreign(conn)
 
 
-try:
-    with foreign_db_environ():
-        CAN_CREATE_FDW_EXTENSION = True
-except psycopg.Error:
-    CAN_CREATE_FDW_EXTENSION = False
-
-fdw_test = pytest.mark.skipif(not CAN_CREATE_FDW_EXTENSION, reason="Unable to create a postgres_fdw extension.")
+def fdw_test(test):
+    # Check the extension only after the connection fixture creates the test DB.
+    return dbtest(pytest.mark.usefixtures("postgres_fdw")(test))
