@@ -1079,7 +1079,7 @@ def describe_one_table_details(cur, schema_name, relation_name, oid, verbose):
     att_cols = {}
     sql = """SELECT a.attname,
     pg_catalog.format_type(a.atttypid, a.atttypmod)
-    , (SELECT substring(pg_catalog.pg_get_expr(d.adbin, d.adrelid, true) for 128)
+    , (SELECT pg_catalog.pg_get_expr(d.adbin, d.adrelid, true)
                      FROM pg_catalog.pg_attrdef d
                      WHERE d.adrelid = a.attrelid AND d.adnum = a.attnum AND a.atthasdef)
                     , a.attnotnull"""

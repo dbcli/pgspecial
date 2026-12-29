@@ -13,6 +13,7 @@ Internal:
 Bug fixes:
 ----------
 * Fix ``\dx+ pattern`` failing with ``KeyError: 'pattern'``.
+* Show the full column default and generated expression in ``\d`` and ``\d+`` instead of truncating them at 128 characters.
 
 2.3.0 (2026-09-14)
 ==================
