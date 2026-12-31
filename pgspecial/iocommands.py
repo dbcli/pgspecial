@@ -14,6 +14,7 @@ from .main import show_extra_help_command, special_command
 from .namedqueries import NamedQueries
 
 NAMED_QUERY_PLACEHOLDERS = frozenset({"$1", "$*", "$@"})
+NAMED_QUERY_PLACEHOLDER_RE = re.compile(r"\$(?:\d+|[*@])")
 
 
 class PgspecialException(Exception):
@@ -186,17 +187,17 @@ def copy(cur, pattern, verbose):
 
 def subst_favorite_query_args(query, args):
     """replace positional parameters ($1,$2,...$n) in query."""
-    is_query_with_aggregation = ("$*" in query) or ("$@" in query)
+    placeholders = NAMED_QUERY_PLACEHOLDER_RE.findall(query)
+    is_query_with_aggregation = ("$*" in placeholders) or ("$@" in placeholders)
 
     # In case of arguments aggregation we replace all positional arguments until the
     # first one not present in the query. Then we aggregate all the remaining ones and
     # replace the placeholder with them.
+    substitutions = {}
     for idx, val in enumerate(args, start=1):
         subst_var = "$" + str(idx)
-        if subst_var not in query:
+        if subst_var not in placeholders:
             if is_query_with_aggregation:
-                # remove consumed arguments ( - 1 to include current value)
-                args = args[idx - 1 :]
                 break
 
             return [
@@ -204,27 +205,26 @@ def subst_favorite_query_args(query, args):
                 "query does not have substitution parameter " + subst_var + ":\n  " + query,
             ]
 
-        query = query.replace(subst_var, val)
-    # we consumed all arguments
-    else:
-        args = []
+        substitutions[subst_var] = val
 
-    if is_query_with_aggregation and not args:
-        return [None, "missing substitution for $* or $@ in query:\n" + query]
+    if is_query_with_aggregation:
+        remaining_args = args[len(substitutions) :]
+        if not remaining_args:
+            return [None, "missing substitution for $* or $@ in query:\n" + query]
 
-    if "$*" in query:
-        query = query.replace("$*", ", ".join(args))
-    elif "$@" in query:
-        query = query.replace("$@", ", ".join(map("'{}'".format, args)))
+        substitutions["$*"] = ", ".join(remaining_args)
+        substitutions["$@"] = ", ".join(map("'{}'".format, remaining_args))
 
-    match = re.search("\\$\\d+", query)
-    if match:
-        return [
-            None,
-            "missing substitution for " + match.group(0) + " in query:\n  " + query,
-        ]
+    for placeholder in placeholders:
+        if placeholder not in substitutions:
+            return [
+                None,
+                "missing substitution for " + placeholder + " in query:\n  " + query,
+            ]
 
-    return [query, None]
+    # Replace everything in one pass, so that $1 doesn't match the start of $10, and
+    # placeholders in the values of the arguments are left alone.
+    return [NAMED_QUERY_PLACEHOLDER_RE.sub(lambda match: substitutions[match.group(0)], query), None]
 
 
 @special_command("\\n", "\\n[+] [name] [param1 param2 ...]", "List or execute named queries.")

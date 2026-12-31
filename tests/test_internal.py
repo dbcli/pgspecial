@@ -48,6 +48,30 @@ def test_subst_favorite_query_args():
     assert subst_query == "select * from foo where bar = 42 and zoo = 'postgres'"
 
 
+def test_subst_favorite_query_args_more_than_nine():
+    template_query = "select $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, '$1'"
+    args = tuple("abcdefghijk")
+    subst_query, error = iocommands.subst_favorite_query_args(template_query, args)
+    assert error is None
+    assert subst_query == "select a, b, c, d, e, f, g, h, i, j, k, 'a'"
+
+
+@pytest.mark.parametrize(
+    "template_query,query_args,query",
+    [
+        ("select '$1', '$2'", ("costs $2", "x"), "select 'costs $2', 'x'"),
+        ("select '$1', '$2'", ("x", "costs $5"), "select 'x', 'costs $5'"),
+        ("select '$1', $@", ("a $@ b", "x"), "select 'a $@ b', 'x'"),
+        ("select $@", ("costs $1", "$*"), "select 'costs $1', '$*'"),
+        ("select $*", ("'costs $1'",), "select 'costs $1'"),
+    ],
+)
+def test_subst_favorite_query_args_placeholder_in_value(template_query, query_args, query):
+    subst_query, error = iocommands.subst_favorite_query_args(template_query, query_args)
+    assert error is None
+    assert subst_query == query
+
+
 def test_subst_favorite_query_args_bad_arg_positional():
     template_query = "select * from foo where bar = $1"
     subst_query, error = iocommands.subst_favorite_query_args(template_query, ("1337", "42"))
