@@ -13,6 +13,7 @@ Internal:
 Bug fixes:
 ----------
 * Fix ``\dx+ pattern`` failing with ``KeyError: 'pattern'``.
+* Fix named queries with ten or more parameters, and arguments that contain ``$1``, ``$*`` or ``$@``.
 
 2.3.0 (2026-09-14)
 ==================
